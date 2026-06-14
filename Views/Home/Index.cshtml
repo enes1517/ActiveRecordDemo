@@ -1,0 +1,80 @@
+@{ ViewData["Title"] = "Dashboard"; }
+
+<div class="mb-5 text-center text-md-start">
+    <h1 class="page-title"><i class="fa-solid fa-chart-line text-gradient me-2"></i>Active Record <span class="text-gradient">Dashboard</span></h1>
+    <p class="text-muted fs-5">Tüm veriler doğrudan model üzerinden Active Record pattern ile çekilmektedir.</p>
+</div>
+
+<div class="row g-4 mb-5">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <h2 style="color:#4facfe;"><i class="fa-solid fa-boxes-stacked me-2" style="font-size:2rem;opacity:0.8;"></i>@ViewBag.ProductCount</h2>
+            <p>Toplam Ürün</p>
+            <span class="code-comment">Product.Count()</span>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <h2 style="color:#a78bfa;"><i class="fa-solid fa-tags me-2" style="font-size:2rem;opacity:0.8;"></i>@ViewBag.CategoryCount</h2>
+            <p>Kategori</p>
+            <span class="code-comment">Category.Count()</span>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <h2 style="color:#4ade80;"><i class="fa-solid fa-circle-check me-2" style="font-size:2rem;opacity:0.8;"></i>@ViewBag.ActiveProducts</h2>
+            <p>Aktif Ürün</p>
+            <span class="code-comment">Product.Active().Count</span>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <h2 style="color:#fbbf24;"><i class="fa-solid fa-truck-fast me-2" style="font-size:2rem;opacity:0.8;"></i>@ViewBag.InStockProducts</h2>
+            <p>Stokta Var</p>
+            <span class="code-comment">Product.InStock().Count</span>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="fa-solid fa-code-compare me-2"></i>Active Record vs Data Mapper — Kod Karşılaştırması</span>
+        <span class="ar-badge"><i class="fa-solid fa-bolt me-1"></i>DEMO</span>
+    </div>
+    <div class="card-body p-4">
+        <div class="row g-4">
+            <div class="col-md-6">
+                <h5 class="mb-3" style="color:#FF3366;font-weight:700;"><i class="fa-brands fa-hubspot me-2"></i>Active Record (Bu Demo)</h5>
+                <pre class="language-csharp" style="border-radius:12px;border:1px solid rgba(255,255,255,0.08);"><code class="language-csharp">// Controller'da DbContext YOK!
+var product = Product.Find(1);
+product.Name = "Yeni İsim";
+
+// Kendini veritabanına kaydeder (BeforeSave vb. Hook'lar tetiklenir)
+product.Save();
+
+// Static sorgular ile model üzerinden data çekilir
+var all = Product.All();
+var active = Product.Active();
+
+// Kendini siler
+product.Delete();</code></pre>
+            </div>
+            <div class="col-md-6">
+                <h5 class="mb-3" style="color:#4facfe;font-weight:700;"><i class="fa-solid fa-database me-2"></i>Data Mapper (Klasik EF Core)</h5>
+                <pre class="language-csharp" style="border-radius:12px;border:1px solid rgba(255,255,255,0.08);"><code class="language-csharp">// Controller'da DbContext (Repository) enjekte edilir
+var product = _context.Products.Find(1);
+product.Name = "Yeni İsim";
+
+// Context değişiklikleri izler ve kaydeder
+_context.SaveChanges();
+
+// Context üzerinden DbSet'lere sorgu atılır
+var all = _context.Products.ToList();
+
+// Silme işlemi
+_context.Products.Remove(product);
+_context.SaveChanges();</code></pre>
+            </div>
+        </div>
+    </div>
+</div>

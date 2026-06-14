@@ -1,0 +1,109 @@
+@{ ViewData["Title"] = "Performans ve Mimari Karşılaştırması"; }
+
+<div class="mb-5 text-center text-md-start">
+    <h1 class="page-title"><i class="fa-solid fa-gauge-high text-gradient me-2"></i>Performans ve Mimari <span class="text-gradient">Analizi</span></h1>
+    <p class="text-muted fs-5">Active Record deseninin kullanım kolaylığı ile Data Mapper'ın performans avantajını karşılaştırın.</p>
+</div>
+
+<!-- BENCHMARK BÖLÜMÜ -->
+<div class="card shadow-sm border-0">
+    <div class="card-header border-bottom border-secondary d-flex justify-content-between align-items-center">
+        <div>
+            <i class="fa-solid fa-stopwatch me-2" style="color:#fbbf24;"></i> 
+            <span style="font-size:1.1rem;">Canlı Performans Testi (Benchmark)</span>
+        </div>
+        <button id="btnRunBenchmark" class="btn btn-sm btn-primary px-4"><i class="fa-solid fa-play me-2"></i>Testi Başlat</button>
+    </div>
+    <div class="card-body p-5 text-center">
+        <div id="benchmarkInit">
+            <i class="fa-solid fa-server mb-3" style="font-size:3rem;color:#64748b;opacity:0.5;"></i>
+            <h4 style="color: white;">500 Kayıt Ekleme Testi</h4>
+            <p class="text-muted">Bu test arka planda aynı veriyi önce Active Record modeli ile teker teker, sonra Data Mapper mantığıyla tek potada kaydeder ve süreyi ölçer.</p>
+        </div>
+
+        <div id="benchmarkLoading" style="display:none;">
+            <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;" role="status"></div>
+            <h4>Test Çalışıyor...</h4>
+            <p class="text-muted">Lütfen bekleyin, veritabanına 500 + 500 kayıt ekleniyor...</p>
+        </div>
+
+        <div id="benchmarkResults" style="display:none;">
+            <h3 class="mb-4 text-gradient">Test Sonuçları (<span id="lblRecordCount">500</span> Kayıt)</h3>
+            <div class="row g-4 justify-content-center">
+                <div class="col-md-5">
+                    <div class="stat-card" style="border-color: rgba(255,51,102,0.3);">
+                        <h2 id="lblARTime" style="color:#FF3366;">0 ms</h2>
+                        <p>Active Record Süresi</p>
+                        <div class="code-comment mt-2">Daha Yavaş (Nesne başına hook)</div>
+                    </div>
+                </div>
+                <div class="col-md-5">
+                    <div class="stat-card" style="border-color: rgba(79,172,254,0.3);">
+                        <h2 id="lblDMTime" style="color:#4facfe;">0 ms</h2>
+                        <p>Data Mapper (EF Core) Süresi</p>
+                        <div class="code-comment mt-2">Daha Hızlı (Unit of Work)</div>
+                    </div>
+                </div>
+            </div>
+            <div class="alert mt-4 text-start" style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1);">
+                <i class="fa-solid fa-lightbulb me-2" style="color:#fbbf24;"></i>
+                <span class="text-white">Sonuç Analizi:Active Record, kullanım kolaylığı (her nesnenin kendi işini yapması) sunarken, iç yapısındaki hook'lar ve her nesne için ayrı yapılan doğrulama süreçleri nedeniyle Data Mapper'a göre toplu işlemlerde daha yavaştır. Data Mapper ise veriyi toplar ve "Unit of Work" deseniyle tek seferde (daha performanslı) yazar.</span>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        var btn = document.getElementById('btnRunBenchmark');
+        btn.addEventListener('click', function() {
+            // UI Güncelleme
+            document.getElementById('benchmarkInit').style.display = 'none';
+            document.getElementById('benchmarkResults').style.display = 'none';
+            document.getElementById('benchmarkLoading').style.display = 'block';
+            btn.disabled = true;
+
+            // AJAX Çağrısı
+            fetch('/Home/RunBenchmark', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value || ''
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                // Sonuçları göster
+                document.getElementById('benchmarkLoading').style.display = 'none';
+                document.getElementById('benchmarkResults').style.display = 'block';
+                btn.disabled = false;
+
+                if(data.success) {
+                    document.getElementById('lblRecordCount').innerText = data.recordCount;
+                    
+                    // Counter Animasyonu (Hafif)
+                    document.getElementById('lblARTime').innerText = data.activeRecordTimeMs + ' ms';
+                    document.getElementById('lblDMTime').innerText = data.dataMapperTimeMs + ' ms';
+
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Test Tamamlandı!',
+                        text: 'Her iki mimari ile veri ekleme süreleri karşılaştırıldı.',
+                        background: '#1e293b',
+                        color: '#fff'
+                    });
+                } else {
+                    Swal.fire('Hata!', 'Test sırasında bir sorun oluştu.', 'error');
+                }
+            })
+            .catch(error => {
+                document.getElementById('benchmarkLoading').style.display = 'none';
+                document.getElementById('benchmarkInit').style.display = 'block';
+                btn.disabled = false;
+                Swal.fire('Hata!', 'Bağlantı hatası.', 'error');
+                console.error(error);
+            });
+        });
+    });
+</script>

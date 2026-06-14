@@ -1,0 +1,112 @@
+@model List<Product>
+@{ ViewData["Title"] = "Ürünler"; }
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+    <div>
+        <h1 class="page-title"><i class="fa-solid fa-box-open text-gradient me-2"></i>Ürün Listesi</h1>
+        <p class="text-muted mb-0">
+            <span class="code-comment"><i class="fa-solid fa-database me-1"></i>Product.All() ile çekildi — @Model.Count ürün</span>
+        </p>
+    </div>
+    <a href="/Products/Create" class="btn btn-primary shadow-sm"><i class="fa-solid fa-plus me-2"></i>Yeni Ürün Ekle</a>
+</div>
+
+<!-- Kategori Filtresi -->
+<div class="mb-4">
+    @if (ViewBag.Categories != null)
+    {
+        <div class="d-flex gap-2 flex-wrap align-items-center">
+            <i class="fa-solid fa-filter text-muted me-1"></i>
+            <a href="/Products" class="btn btn-sm @(ViewBag.SelectedCategory == null ? "btn-primary" : "btn-outline-light")" style="border-radius:20px;font-size:0.85rem;padding:6px 16px;">Tümü</a>
+            @foreach (Category cat in ViewBag.Categories)
+            {
+                <a href="/Products?categoryId=@cat.Id" class="btn btn-sm @(ViewBag.SelectedCategory != null && (int)ViewBag.SelectedCategory == cat.Id ? "btn-primary" : "btn-outline-light")" style="border-radius:20px;font-size:0.85rem;padding:6px 16px;">@cat.Name</a>
+            }
+        </div>
+        <div class="mt-2">
+            <span class="code-comment"><i class="fa-solid fa-filter me-1"></i>Product.ByCategory(id) — Active Record custom sorgusu</span>
+        </div>
+    }
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+            <thead style="background:rgba(0,0,0,0.2);">
+                <tr>
+                    <th style="border-top-left-radius: 20px;">ID</th>
+                    <th>Ürün Adı</th>
+                    <th>Fiyat</th>
+                    <th>Stok</th>
+                    <th>Durum</th>
+                    <th class="text-end" style="border-top-right-radius: 20px;">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model)
+                {
+                    <tr>
+                        <td class="text-muted fw-bold">#@p.Id</td>
+                        <td style="font-weight:600; font-size:1.05rem;">@p.Name</td>
+                        <td class="fw-bold" style="color:#4facfe;">@p.FormattedPrice</td>
+                        <td>@p.Stock</td>
+                        <td>
+                            @{
+                                var cls = p.StockStatus switch {
+                                    "Stokta" => "badge-ok",
+                                    "Az Stok" => "badge-low",
+                                    _ => "badge-out"
+                                };
+                                var icon = p.StockStatus switch {
+                                    "Stokta" => "fa-check",
+                                    "Az Stok" => "fa-exclamation-triangle",
+                                    _ => "fa-xmark"
+                                };
+                            }
+                            <span class="badge-stock @cls"><i class="fa-solid @icon me-1"></i>@p.StockStatus</span>
+                        </td>
+                        <td class="text-end">
+                            <div class="d-flex gap-1 justify-content-end">
+                                <a href="/Products/Details/@p.Id" class="btn btn-sm btn-outline-light" title="Detay"><i class="fa-solid fa-eye"></i></a>
+                                <a href="/Products/Edit/@p.Id" class="btn btn-sm btn-outline-light" title="Düzenle"><i class="fa-solid fa-pen"></i></a>
+                                <form asp-action="Delete" asp-route-id="@p.Id" method="post" style="display:inline;" onsubmit="return confirmDelete(event, this)">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil" style="border-radius:10px;"><i class="fa-solid fa-trash"></i></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @if(!Model.Any()) {
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-muted">
+                            <i class="fa-solid fa-box-open mb-3" style="font-size:3rem;opacity:0.5;"></i>
+                            <h5>Bu kategoride ürün bulunamadı.</h5>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    function confirmDelete(e, form) {
+        e.preventDefault();
+        Swal.fire({
+            title: 'Emin misiniz?',
+            text: "Bu ürünü silmek istediğinize emin misiniz? (Active Record: product.Delete())",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#FF3366',
+            cancelButtonColor: 'rgba(255,255,255,0.1)',
+            confirmButtonText: '<i class="fa-solid fa-trash me-2"></i>Evet, Sil!',
+            cancelButtonText: 'İptal'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                form.submit();
+            }
+        });
+        return false;
+    }
+</script>
